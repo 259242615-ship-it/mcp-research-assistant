@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,inital-scale=1">
+  <title>研究助手 * 决策流</title>
+  <style>
+       :root{
+      --bg:#0f1115; --panel:#171a21; --line:#262b36; --fg:#e6e9ef;
+      --dim:#8b93a7; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--fg);
+         font:14px/1.6 ui-sans-serif,"Microsoft YaHei",sans-serif}
+
+    header{padding:20px 24px;border-bottom:1px solid var(--line)}
+    h1{margin:0;font-size:16px;font-weight:600;letter-spacing:.3px}
+    h1 span{color:var(--dim);font-weight:400;margin-left:8px;font-size:13px}
+
+    form{display:flex;gap:10px;padding:16px 24px;border-bottom:1px solid var(--line);
+         align-items:center;flex-wrap:wrap}
+    #q{flex:1 1 420px;min-width:240px;padding:10px 14px;border-radius:8px;
+       border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:14px}
+    #q:focus{outline:none;border-color:var(--acc)}
+    label{color:var(--dim);font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer}
+    button{padding:10px 20px;border-radius:8px;border:1px solid var(--acc);
+           background:var(--acc);color:#04121f;font-weight:600;cursor:pointer;font-size:14px}
+    button:disabled{opacity:.5;cursor:default}
+
+    #stream{padding:20px 24px 60px;max-width:1000px}
+    .empty{color:var(--dim);padding:40px 0;text-align:center}
+        .step{position:relative;padding-left:26px;padding-bottom:14px;
+          border-left:1px solid var(--line)}
+    .step:last-child{padding-bottom:0;border-left-color:transparent}
+.dot{position:absolute;left:-5px;top:16px;width:9px;height:9px;border-radius:50%;
+     background:var(--acc);box-shadow:0 0 0 3px var(--bg)}
+.step.ans .dot{background:var(--ok)}
+.body{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+      padding:12px 16px}
+.head{display:flex;gap:10px;align-items:baseline}
+.no{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.title{font-weight:600}
+.meta{color:var(--dim);font-size:12px;margin-top:2px;
+      font-family:ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.items{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.tool{border-left:3px solid var(--acc);background:#12161d;border-radius:6px;
+      padding:8px 12px;position:relative}
+.tool.err{border-left-color:var(--bad)}
+.tname{font-family:ui-monospace,Consolas,monospace;font-size:13px;color:var(--acc)}
+.tool.err .tname{color:var(--bad)}
+.targs,.tobs{margin:4px 0 0;white-space:pre-wrap;word-break:break-word;
+             font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.targs{color:var(--dim)}
+.tobs{color:var(--fg);border-top:1px dashed var(--line);padding-top:6px}
+.tt{position:absolute;right:10px;top:8px;color:var(--dim);font-size:11px;
+    font-family:ui-monospace,Consolas,monospace}
+.answer{white-space:pre-wrap;word-break:break-word;line-height:1.75}
+.spin{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);
+      animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.fail{border-left:3px solid var(--bad);background:#1e1214;border-radius:6px;
+      padding:10px 12px;color:#ffb3ae;white-space:pre-wrap;
+      font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  </style>
+</head>
+<body>
+  <header>
+     <h1>研究助手 · 决策流<span>MCP + 原生工具调用 · 每一步都可核对</span></h1>
+  </header>
+  <form id="ask">
+    <input id="q" placeholder="问点什么,列如:BM25和纯向量检索有什么区别?"
+    autocomplete="off">
+    <label><input type="checkbox" id="write"> 允许写操作</label>
+    <button id="go">运行</button>
+  </form>
+  <section id="stream">
+
+  <!-- 第 1 步：请求工具 -->
+  <div class="step">
+    <span class="dot"></span>
+    <div class="body">
+      <div class="head"><span class="no">1</span><span class="title">请求工具 search_docs</span></div>
+      <div class="meta">prompt 1382 · completion 47 · 缓存 1152 / 未命中 230 · 1.35s</div>
+      <div class="items">
+        <div class="tool">
+          <span class="tt">0.171s</span>
+          <div class="tname">search_docs #1</div>
+          <div class="targs">{"query": "BM25 混合检索", "k": 2}</div>
+          <div class="tobs">命中 1 条：[1] RAG流程说明.md#3 score=4.0
+纯向量检索对专有名词不敏感，BM25 能补上关键词精确匹配。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第 2 步：工具出错 -->
+  <div class="step">
+    <span class="dot"></span>
+    <div class="body">
+      <div class="head"><span class="no">2</span><span class="title">请求工具 read_doc</span></div>
+      <div class="meta">prompt 1667 · completion 43 · 缓存 1408 / 未命中 259 · 1.12s</div>
+      <div class="items">
+        <div class="tool err">
+          <span class="tt">0.005s</span>
+          <div class="tname">read_doc #1</div>
+          <div class="targs">{"doc_id": ""}</div>
+          <div class="tobs">错误:参数 doc_id 不合法</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第 3 步：最终答案（圆点变绿） -->
+  <div class="step ans">
+    <span class="dot"></span>
+    <div class="body">
+      <div class="head"><span class="no">3</span><span class="title">最终答案</span></div>
+      <div class="meta">步数 3 · 工具 2 次 · prompt 1901 · 缓存 1664 / 未命中 237 · 3.74s</div>
+      <div class="items"></div>
+      <div class="answer">BM25 和纯向量检索的区别在于「怎么算相关性」：
+
+1. 纯向量：把句子编码成向量，比较语义距离，同义词和改写能命中。
+2. BM25：按词频和逆文档频率打分，专有名词、型号、代码标识符命中更准。
+
+两者混合后分数可以互补，本项目实测 Top1 命中率从 97.5% 提升到 100%。</div>
+    </div>
+  </div>
+
+</section>
+  <script>
+    /* ---------- 1. 短别名 + 状态 ---------- */
+const $ = s => document.querySelector(s);
+const stream  = $('#stream');
+const go      = $('#go');
+const input   = $('#q');
+const writeCk = $('#write');
+
+let es = null;      // 当前 SSE 连接，同时只允许一条
+let steps = {};     // step 号 -> 卡片引用；同一 step 的 llm_call 与 tool_call 共用一张卡
+let pending = null; // 底部转圈元素
+
+// 转义 & < > "，防止模型输出把 DOM 拆坏。/g 不能漏，否则只转第一个字符
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+}
+
+/* ---------- 2. DOM 工厂 ---------- */
+function clearPending() {
+  if (pending) { pending.remove(); pending = null; }
+}
+
+// 底部「转圈」提示，每次先删旧的，保证屏幕上只留一个
+function spinner(text) {
+  clearPending();
+  const el = document.createElement('div');
+  el.className = 'step';
+  el.innerHTML =
+    '<span class="dot"></span>' +
+    '<div class="body"><span class="spin"></span> ' + esc(text) + '</div>';
+  stream.appendChild(el);
+  pending = el;
+}
+
+// 按 step 号取或新建卡片；已存在就复用（1 次 llm_call + N 次 tool_call 属同一步）
+function stepCard(n) {
+  if (steps[n]) {
+    if (pending) stream.appendChild(pending);   // appendChild 对已有节点是「移动」，把转圈挪回最底
+    return steps[n];
+  }
+  const el = document.createElement('div');
+  el.className = 'step';
+  el.innerHTML =
+    '<span class="dot"></span>' +
+    '<div class="body">' +
+      '<div class="head"><span class="no">' + n + '</span>' +
+        '<span class="title">…</span></div>' +
+      '<div class="meta"></div>' +
+      '<div class="items"></div>' +
+    '</div>';
+  stream.appendChild(el);
+  steps[n] = {
+    el,
+    body:  el.querySelector('.body'),      // 答案追加到这里
+    title: el.querySelector('.title'),
+    meta:  el.querySelector('.meta'),
+    items: el.querySelector('.items'),     // 工具块只往这里塞
+  };
+  if (pending) stream.appendChild(pending);
+  return steps[n];
+}
+
+/* ---------- 3. 事件处理器 ---------- */
+// 模型回话：填标题 + 这轮 token 账
+function onLLM(d) {
+  const c = stepCard(d.step);
+  const names = (d.tool_calls || []).map(t => t.name);
+  c.title.textContent = names.length ? '请求工具 ' + names.join(' / ') : '给出答案';
+  c.meta.textContent =
+    'prompt ' + d.prompt_tokens +
+    ' · completion ' + d.completion_tokens +
+    (d.thinking_tokens ? ' · 思考 ' + d.thinking_tokens : '') +
+    ' · 缓存 ' + d.cache_hit + ' / 未命中 ' + d.cache_miss +
+    ' · ' + Number(d.elapsed).toFixed(2) + 's';
+}
+
+// 工具执行完：往同一张卡的 .items 追加一块
+function onTool(d) {
+  const c = stepCard(d.step);
+  const box = document.createElement('div');
+  box.className = 'tool' + (d.is_error ? ' err' : '');   // err 前必须有空格，否则成 toolerr
+  box.innerHTML =
+    '<span class="tt">' + Number(d.elapsed).toFixed(3) + 's</span>' +
+    '<div class="tname">' + esc(d.name) + ' #' + d.seq + '</div>' +
+    '<div class="targs">' + esc(d.arguments) + '</div>' +
+    '<div class="tobs">' + esc(d.observation) + '</div>';
+  c.items.appendChild(box);
+}
+
+// 正常结束：卡片变绿 + 追加答案 + 收尾
+function onEnd(d) {
+  const c = stepCard(d.step);
+  c.el.classList.add('ans');
+  c.title.textContent = '最终答案';
+  c.meta.textContent =
+    '步数 ' + d.step + ' · 工具 ' + d.tool_calls + ' 次' +
+    ' · prompt ' + d.prompt_tokens +
+    ' · 缓存 ' + d.cache_hit + ' / 未命中 ' + d.cache_miss +
+    ' · ' + Number(d.elapsed).toFixed(2) + 's' +
+    (d.stopped && d.stopped !== 'final' ? ' · ⚠ ' + d.stopped : '');
+  const a = document.createElement('div');
+  a.className = 'answer';
+  a.textContent = d.answer || '(空)';        // textContent 不解析 HTML，保真
+  c.body.appendChild(a);
+  finish();
+}
+
+// 出错：红框 + 收尾
+function onFail(d) {
+  const el = document.createElement('div');
+  el.className = 'fail';
+  el.textContent = d.message || d.reason || JSON.stringify(d);
+  stream.appendChild(el);
+  finish();
+}
+
+/* ---------- 4. 发起 + 收尾 ---------- */
+// 三条路径（正常结束 / 出错 / 重新提交）都走这里
+function finish() {
+  clearPending();
+  if (es) { es.close(); es = null; }
+  go.disabled = false;
+  go.textContent = '运行';
+}
+
+$('#ask').addEventListener('submit', ev => {
+  ev.preventDefault();                        // 拦下表单默认提交，否则整页刷新
+  const text = input.value.trim();
+  if (!text) return;
+
+  finish();
+  stream.innerHTML = '';                      // 清 DOM
+  steps = {};                                 // 清状态 —— 这两行必须成对，只清一个会往已移除的节点写内容
+  go.disabled = true;
+  go.textContent = '运行中…';
+  spinner('已连接，等待模型…');
+
+  es = new EventSource('/run?q=' + encodeURIComponent(text) +
+                       '&write=' + (writeCk.checked ? '1' : '0'));
+
+  // 事件名必须和后端 yield 的字符串一字不差
+  es.addEventListener('run_start', () => spinner('模型思考中…'));
+  es.addEventListener('llm_call',  e => { onLLM(JSON.parse(e.data)); spinner('继续…'); });
+  es.addEventListener('tool_call', e => onTool(JSON.parse(e.data)));
+  es.addEventListener('run_end',   e => onEnd(JSON.parse(e.data)));
+  es.addEventListener('fail',      e => onFail(JSON.parse(e.data)));
+
+  es.onerror = () => {
+    if (es && es.readyState === EventSource.CLOSED) {
+      onFail({ message: '连不上 /run —— 后端起了吗？是不是用 file:// 打开的？' });
+    }
+  };
+});
+  </script>
+
+
+
+</body>
+</html>
+
+
